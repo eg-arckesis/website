@@ -2,7 +2,8 @@
 // ARCKESIS email capture endpoint. Cloudflare Pages Function.
 //
 // Adds a contact to an EmailOctopus list via API v2.
-// Double opt-in is controlled by the list settings in EmailOctopus, not here.
+// New contacts are added as subscribed (single opt-in), whatever the list's
+// double opt-in setting says. See the note above body.status below.
 //
 // Required environment values, set in Cloudflare Pages, Settings, Variables and Secrets:
 //   EMAILOCTOPUS_API_KEY   (secret)
@@ -71,8 +72,11 @@ export async function onRequestPost(context) {
   if (lastName) fields.LastName = lastName;
   if (Object.keys(fields).length) body.fields = fields;
 
-  // "status" is deliberately omitted. EmailOctopus then uses the list's own
-  // double opt-in setting to decide between pending and subscribed.
+  // Single opt-in: every sign-up joins as subscribed straight away, so the
+  // "contact added to list" automation fires at once with no confirmation email.
+  // Consent is still recorded: EmailOctopus stores the sign-up time, and the
+  // source tag above shows which form it came from.
+  body.status = "subscribed";
 
   const url = API_BASE + "/lists/" + env.EMAILOCTOPUS_LIST_ID + "/contacts";
 
